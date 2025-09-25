@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>SSE 测试客户端</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f8f9fa; }
+        #messages { border: 1px solid #ccc; padding: 10px; height: 300px; overflow-y: auto; background: #fff; }
+        .msg { margin: 4px 0; padding: 4px 8px; border-left: 3px solid #007bff; background: #eef; }
+        .msg.err { border-left-color: red; background: #fee; }
+        .msg.ok { border-left-color: green; background: #efe; }
+    </style>
+</head>
+<body>
+<h2>SSE 测试客户端</h2>
+<button onclick="connectSSE()">连接 SSE</button>
+<button onclick="closeSSE()">关闭 SSE</button>
+<div id="messages"></div>
+
+<script>
+    let source = null; // 全局变量
+
+    function logMessage(text, cls = "") {
+        const div = document.createElement("div");
+        div.className = "msg " + cls;
+        div.textContent = text;
+        document.getElementById("messages").appendChild(div);
+    }
+
+    function connectSSE() {
+        // 1) 判断是否支持 SSE
+        if (!window.EventSource) {
+            logMessage("您的浏览器不支持SSE", "err");
+            return;
+        }
+
+        // 测试时固定 userId=1001，实际应用中改为动态值
+        const uid = crypto.randomUUID();
+        const url = `http://localhost:8080/sse/connect?userId=${uid}`;
+
+        // 2) 创建 EventSource
+        source = new EventSource(url);
+
+        // 3) open 事件
+        source.addEventListener("open", () => {
+            logMessage("建立连接成功", "ok");
+        });
+
+        // 4) message 事件
+        source.addEventListener("message", (e) => {
+            logMessage("收到消息: " + e.data);
+        });
+
+        // 5) error 事件
+        source.addEventListener("error", (e) => {
+            if (source.readyState === EventSource.CLOSED) {
+                logMessage("连接已关闭", "err");
+            } else {
+                logMessage("连接发生错误", "err");
+            }
+        });
+
+        // 6) finish 事件
+        source.addEventListener("finish", (e) => {
+            logMessage("当前SSE事件推送完毕");
+        });
+
+        // 7) add 事件
+        source.addEventListener("add", (e) => {
+            logMessage("新增事件: " + e.data);
+        });
+
+        // 8) custom 事件
+        source.addEventListener("custom", (e) => {
+            logMessage("自定义事件: " + e.data);
+        });
+    }
+
+    // 关闭 SSE
+    function closeSSE() {
+        if (source) {
+            source.close();
+            logMessage("SSE连接已关闭");
+            source = null;
+        }
+    }
+</script>
+</body>
+</html>

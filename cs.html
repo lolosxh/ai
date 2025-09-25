@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>SSE POST 客户端测试</title>
+    <style>
+        body { font-family: Arial, sans-serif; }
+        #output {
+            white-space: pre-wrap;
+            border: 1px solid #ccc;
+            padding: 10px;
+            width: 600px;
+            height: 400px;
+            overflow: auto;
+            margin-top: 10px;
+        }
+        input { margin: 5px; padding: 5px; }
+        button { padding: 6px 12px; }
+    </style>
+</head>
+<body>
+<h2>Ollama SSE 测试 (POST)</h2>
+
+<div>
+    <label>用户ID：</label>
+    <input type="text" id="userId" value="1111">
+    <label>消息：</label>
+    <input type="text" id="message" value="我是神">
+    <button onclick="connectSSE()">开始</button>
+</div>
+
+<div id="output"></div>
+
+<script>
+    async function connectSSE() {
+        const userId = document.getElementById("userId").value.trim();
+        const message = document.getElementById("message").value.trim();
+        const output = document.getElementById("output");
+        output.innerHTML = ""; // 清空历史消息
+
+        const response = await fetch("http://localhost:8080/ollama/ai/docter/stream1", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "text/event-stream"
+            },
+            body: JSON.stringify({
+                currentUserName: userId,
+                message: message
+            })
+        });
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+
+        // 创建一个 <span> 用于流式拼接
+        const span = document.createElement("span");
+        output.appendChild(span);
+
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+            let events = buffer.split("\n\n");
+            buffer = events.pop();
+
+            for (let rawEvent of events) {
+                let lines = rawEvent.split("\n");
+                let eventObj = { event: "message", data: "" };
+
+                for (let line of lines) {
+                    if (line.startsWith("event:")) {
+                        eventObj.event = line.slice(6).trim();
+                    } else if (line.startsWith("data:")) {
+                        eventObj.data += line.slice(5);
+                    }
+                }
+
+                if (eventObj.data) {
+                    if (eventObj.event === "add") {
+                        // 🚀 关键：直接拼接文字，不换行
+                        span.textContent += eventObj.data;
+                    } else if (eventObj.event === "done") {
+                        // 🚀 完成后加一个换行
+                        output.appendChild(document.createElement("br"));
+                    }
+                    output.scrollTop = output.scrollHeight;
+                }
+            }
+        }
+    }
+</script>
+
+
+</body>
+</html>

@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: deepseek-doctor
+  profiles:
+    active: dev
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        model: deepseek-r1:1.5b
+
+# ====================== MyBatis-Plus 配置 ======================
+mybatis-plus:
+  mapper-locations: classpath:/mappers/*.xml   # Mapper XML 文件的位置（可选，如果用 XML 写 SQL 就要配置）
+#  type-aliases-package: com.itzixi.pojo        # 实体类所在包，简化 XML 里的类名
+
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # 开启 SQL 日志（打印到控制台）
+    map-underscore-to-camel-case: true   # 开启下划线转驼峰（chat_time → chatTime）
+
+  global-config:
+    db-config:
+      update-strategy: not_empty
+      id-type: assign_id    # 主键策略：雪花算法生成全局唯一 ID（也可以用 auto 自增）
+      logic-delete-field: deleted   # 逻辑删除字段（数据库里要有 deleted 列，0=未删除,1=已删除）
+      logic-delete-value: 1         # 删除时值
+      logic-not-delete-value: 0     # 未删除时值
+
+# ====================== 日志配置 ======================
